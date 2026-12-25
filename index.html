@@ -95,7 +95,7 @@ a.row:hover{background:#f3f5fb}
 <img class="logo" src="logo.png" alt="O MIX logo">
 <div>
 <h1>O MIX Document Library</h1>
-<p class="sub">Technical Data Sheets, Method Statements, Submittals and pack images for every O MIX product, together with the integrated system documents — organised by product category.</p>
+<p class="sub">Technical Data Sheets, Method Statements and Submittals for every O MIX product, together with the integrated system documents — organised by product category.</p>
 </div>
 </div>
 <div class="stats" id="stats"></div>
@@ -422,8 +422,7 @@ const SYSTEM_DESCRIPTIONS={
 const KINDS=[
 ["TDS","tds.pdf","TDs"],
 ["Method Statement","method-statement.pdf","MOS"],
-["Submittal","submittal.pdf","Submittal"],
-["Pack Image","pack.jpg","others"]
+["Submittal","submittal.pdf","Submittal"]
 ];
 
 const st=document.getElementById('st');
@@ -441,13 +440,15 @@ function files(ci,p,pi){
  const dir='d/'+(sys?'systems':'category-'+(ci+1))+'/'+p[1]+'/omix-'+p[1]+(sys?'-system':'')+'-';
  const base='OMIX_'+p[0].replace(/[^A-Za-z0-9]+/g,'_')+(sys?'_System':'');
 
- return KINDS.map((k,i)=>({
+ const fs=KINDS.map((k,i)=>({
   kind:k[0],
   sub:k[2],
   kb:p[2+i],
-  path:sys&&i===3?dir.slice(0,-1)+'.jpg':dir+k[1],
-  name:base+'_'+k[0].replace(/ /g,'_').replace('Pack_Image',sys?'':'Pack').replace(/^_|_$/g,'')+(i===3?'.jpg':'.pdf')
- })).filter(f=>f.kb>0).map(f=>(f.name=f.name.replace('__','_').replace('_.jpg','.jpg'),f));
+  path:dir+k[1],
+  name:base+'_'+k[0].replace(/ /g,'_')+'.pdf'
+ })).filter(f=>f.kb>0);
+ fs.thumb=sys?dir.slice(0,-1)+'.jpg':dir+'pack.jpg'; // product picture only, not a download
+ return fs;
 
 }
 
@@ -532,12 +533,10 @@ DATA.forEach(([title,items],ci)=>{
   const info=document.createElement('div');
   info.className='product-info';
 
-  const packFile=fs.find(f=>f.kind==='Pack Image');
-
-  if(packFile){
+  if(p[5]>0){
    const img=document.createElement('img');
    img.className='pack-thumb';
-   img.src=packFile.path;
+   img.src=fs.thumb;
    img.alt=p[0]+' Packaging';
    img.loading='lazy';
    img.onerror=()=>img.hidden=true;
@@ -694,13 +693,6 @@ async function preview(f,product,done){
  dlg.showModal();
  document.body.style.overflow='hidden';
 
- if(f.kind==='Pack Image'){
-  const img=el('img','pv-page');
-  img.src=f.path;
-  img.alt=product+' packaging';
-  dlgBody.replaceChildren(img);
-  return;
- }
 
  try{
   const lib=await loadPdfJs();
@@ -747,17 +739,15 @@ function showProduct(key){
  pvw.replaceChildren();
  document.title=o.p[0]+' · O MIX';
 
- const pack=o.fs.find(f=>f.kind==='Pack Image');
-
  const back=el('a','back','← All products');
  back.href='#';
  pvw.append(back,el('div','crumb',o.sys?o.label:o.label+' · '+o.title));
 
  // Product: image, name, description
  const hero=el('div','hero');
- if(pack){
+ if(o.p[5]>0){
   const img=el('img');
-  img.src=pack.path;
+  img.src=o.fs.thumb;
   img.alt=o.p[0]+' packaging';
   img.onerror=()=>img.hidden=true;
   hero.append(img);
@@ -774,7 +764,7 @@ function showProduct(key){
  const grid=el('div','files');
  o.fs.forEach(f=>{
   const card=el('div','file');
-  card.append(el('b',null,f.kind),el('small',null,(f.kind==='Pack Image'?'JPG':'PDF')+' · '+mb(f.kb)));
+  card.append(el('b',null,f.kind),el('small',null,'PDF'+' · '+mb(f.kb)));
   const acts=el('div','fa');
   const pb=el('button','btn','Preview');
   pb.onclick=()=>preview(f,o.p[0],()=>card.classList.add('ok'));
